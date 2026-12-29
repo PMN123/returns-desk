@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>The returns desk · Event ordering simulator</title>
+<style>
+:root{--ink:#192e32;--paper:#faf9f4;--rule:#ccd4ce;--teal:#006956;--muted:#4b6264;--rust:#9f391e}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:16px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--paper);font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:auto;padding:24px clamp(16px,4vw,40px) 40px}
+header,footer,.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+header{padding-bottom:16px;border-bottom:2px solid var(--ink)}
+header b{display:flex;align-items:center;gap:9px}
+header svg{fill:none;stroke:currentColor;stroke-width:1.8}
+h1,h2,p{margin:0}
+h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.035em;line-height:1.06}
+h1{font-size:clamp(40px,6vw,68px);margin:28px 0 12px}
+h2{font-size:clamp(27px,3.5vw,36px)}
+.kicker,header,footer{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--teal)}
+.lede{max-width:740px;font-size:18px;color:var(--muted)}
+.toolbar{margin:26px 0 12px}
+button,select{font:inherit;color:inherit;cursor:pointer;min-height:43px;border:1px solid var(--rule);background:white;border-radius:5px;padding:7px 14px}
+button:hover,select:hover{border-color:var(--teal)}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #d79421;outline-offset:3px}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+#waits{display:grid;gap:4px;grid-template-columns:repeat(6,1fr)}
+.panel{padding:clamp(13px,2.5vw,26px);background:white;border:1px solid var(--rule);border-radius:8px}
+.strip{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:18px;margin:4px 0 20px}
+.strip>div+div{border-left:1px solid var(--rule);padding-left:20px}
+.number{font:normal 42px/1.2 Georgia,serif;color:var(--teal);display:block}
+small,summary,.quiet,.strip{color:var(--muted);font-size:14px}
+.quiet{margin:12px 0}
+.insight{border-left:3px solid var(--teal);padding:10px 14px;background:#ebf4ef;margin-top:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{text-align:right;padding:12px 7px;vertical-align:middle;border-bottom:1px solid #e2e6e3}
+th{font-weight:600}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+thead th{color:var(--muted);font-size:13px}
+tbody tr:last-child>*{border-bottom:0}
+#scores tr:last-child{color:var(--teal)}
+.bar{height:6px;border-radius:3px;background:#eef0ed;display:block;width:100%;min-width:60px;margin-top:5px}
+.bar i{display:block;background:#71888a;height:100%;border-radius:3px}
+#scores tr:last-child i{background:var(--teal)}
+.bad{color:var(--rust);font-weight:600}
+.good{color:var(--teal);font-weight:600}
+details{margin:18px 0}
+summary{cursor:pointer;font-weight:600}
+details p{max-width:840px;font-size:15px;margin:9px 0}
+section{margin-top:32px;padding-top:22px;border-top:1px solid var(--ink)}
+.case{display:grid;grid-template-columns:1.12fr 1fr;gap:26px;align-items:start}
+#answer{font-weight:600;padding-top:12px}
+#note{color:var(--muted);margin-bottom:15px}
+#solution{margin-top:10px}
+.answer-btn{background:var(--teal);color:white;font-weight:500}
+footer{margin-top:28px;border-top:1px solid var(--rule);padding-top:18px;font-size:11px}
+@media(max-width:700px){
+.case{grid-template-columns:1fr;gap:14px}
+.strip{gap:8px;font-size:12px}
+.strip>div+div{padding-left:10px}
+.number{font-size:30px}
+table{font-size:13px}
+td,th{padding:10px 4px}
+thead th{font-size:12px}
+#waits,select{width:100%}
+button{padding:6px 8px}
+.lede{font-size:16px}
+}
+@media(max-width:410px){#summary td,#summary th{padding:10px 2px;font-size:11px}.bar{min-width:36px}.panel{padding:12px}.strip{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header><b><svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><path d="M2 3Q9 2 14 6Q19 2 26 3V19Q19 18 14 22Q9 18 2 19Z M14 6V22"/></svg> Circulation lab</b><span>Offline simulation · Fictional data</span></header>
+<h1>The returns desk</h1>
+<p class="lede">A book was returned before noon. The update reaches the desk at 12:05. Should the system have sent a reminder? Compare three ways to decide using only the records that have arrived.</p>
+<noscript>This local workbook needs JavaScript for the examples.</noscript>
+<div class="toolbar">
+  <b>Wait after noon, in minutes</b>
+  <div id="waits" role="group" aria-label="Wait after noon in minutes"></div>
+</div>
+<div class="panel">
+  <div class="strip" aria-live="polite">
+    <div><span class="number" id="total"></span>synthetic histories</div>
+    <div><span class="number" id="due"></span>reminders needed</div>
+    <div><span class="number" id="clock"></span>decision time</div>
+  </div>
+  <div class="scroll"><table id="summary" aria-label="Exact decisions and mistakes by policy">
+  <thead><tr><th>Policy</th><th>Exact</th><th>Wrong</th><th>Extra</th><th>Missed</th><th>Sent</th></tr></thead>
+  <tbody id="scores"></tbody></table></div>
+  <p id="takeaway" class="insight" aria-live="polite"></p>
+  <p class="quiet">Exact counts histories with the correct number of reminders. Wrong counts messages after a return or renewal. Extra counts duplicate reminders for a book still due. Missed counts overdue books with no reminder. Every send is simulated.</p>
+  <details><summary>What each policy knows</summary>
+    <p><b>Every due update</b> queues a reminder for each due notice, including retries. It never cancels pending reminders.</p>
+    <p><b>Last arrival</b> acts once on the last delivered snapshot. A delayed copy can override a newer record.</p>
+    <p><b>Highest revision</b> acts once on the largest revision number received for that checkout. A later source change can still be in transit.</p>
+    <p>Each row represents one checkout history. Only its status at noon matters. Waiting changes what the desk has seen. No new checkouts occur after noon. With no visible record all three policies remain silent.</p>
+  </details>
+</div>
+<section>
+  <div class="toolbar" style="margin-top:0"><h2>Trace one checkout</h2><select id="example" aria-label="Checkout example"></select></div>
+  <div class="case">
+    <div>
+      <p class="quiet" id="caseclock"></p>
+      <div class="scroll"><table aria-label="Updates delivered by decision time"><thead><tr><th>Revision</th><th>Source</th><th>Arrival</th><th>Status</th></tr></thead><tbody id="events"></tbody></table></div>
+    </div>
+    <div class="panel">
+      <p id="question">How many reminders would each policy send? Could the latest update still be missing?</p>
+      <div id="solution" hidden>
+        <p id="note"></p>
+        <div id="counts"></div>
+        <p id="answer"></p>
+        <p class="quiet" id="missing"></p>
+      </div>
+      <button type="button" id="reveal" class="answer-btn" aria-controls="solution" aria-expanded="false" style="margin-top:12px">Reveal outcome</button>
+    </div>
+  </div>
+</section>
+<details><summary>How the stress test works</summary>
+<p>The grid enumerates four histories. A book due at minute −45 stays due, is renewed at −3, is returned at −3 or gets a renewal at −12 and a return at −3. Each update can arrive 0, 4, 12, 30 or 90 minutes late. Each history runs with and without a retry of the first record 44 minutes after delivery.</p>
+<p>Longer histories create more combinations. Only 10 of 360 require a reminder. Even permanent silence scores 350 exact outcomes but misses every book still due. Compare both types of error. These frequencies were engineered for testing and do not estimate real operations.</p>
+<p>The seven examples are hand-written checks outside the grid. At ties, arrivals follow listed order. A complete source history provides the answer only after the decision. All data is fictional and stays in this file.</p>
+</details>
+<footer><span>Offline · Synthetic records</span><span>No live platform connection</span></footer>
+</main>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const {scores, examples} = JSON.parse(get("data").textContent);
+const labels = ["Every due update","Last arrival","Highest revision"];
+const signed = n => n > 0 ? "+" + n : String(n);
+let index = 0;
+function row(body, fields) {
+  const tr = body.insertRow();
+  fields.forEach((value, i) => {
+    const cell = document.createElement(i ? "td" : "th");
+    if (!i) cell.scope = "row";
+    cell.textContent = value;
+    tr.append(cell);
+  });
+  return tr;
+}
+function reveal(show) {
+  get("solution").hidden = !show;
+  get("reveal").textContent = show ? "Hide outcome" : "Reveal outcome";
+  get("reveal").setAttribute("aria-expanded", String(show));
+}
+function trace() {
+  const e = examples[get("example").selectedIndex];
+  const wait = scores[index].wait;
+  const ordered = [...e.deliveries].sort((a,b)=>a[2]-b[2]);
+  const visible = ordered.filter(x=>x[2]<=wait);
+  get("caseclock").textContent = "Seen by " + get("clock").textContent + " p.m. · Minutes relative to noon";
+  get("events").replaceChildren();
+  for (const [rev, at, seen, state] of visible) row(get("events"),["v"+rev,signed(at),signed(seen),state]);
+  if (!visible.length) row(get("events"),["No updates","—","—","—"]);
+  get("note").textContent = e.note;
+  const wanted = e.expected[0];
+  get("counts").replaceChildren();
+  e.counts[index].forEach((n, i)=>{
+    const p=document.createElement("p");
+    p.textContent=labels[i]+" · "+n+(n===wanted?"  ✓":"  ×");
+    p.className=n===wanted?"good":"bad";
+    get("counts").append(p);
+  });
+  get("answer").textContent = wanted ? "Still due at noon. Send once." : "No reminder was due at noon.";
+  const unseen = ordered.slice(visible.length).map(x=>"v"+x[0]+" "+x[3]+" at "+signed(x[2]));
+  get("missing").textContent = unseen.length ? "In transit — "+unseen.join(", ") : "All records have arrived.";
+}
+function update(i) {
+  index=i;
+  const s=scores[i];
+  [...get("waits").children].forEach((el,j)=>el.setAttribute("aria-pressed",String(j===i)));
+  get("total").textContent=s.total;
+  get("due").textContent=s.due;
+  get("clock").textContent=(s.wait>=60?"1":"12")+":"+String(s.wait%60).padStart(2,"0");
+  get("scores").replaceChildren();
+  s.results.forEach((m,j)=>{
+    const tr=row(get("scores"),[labels[j],m.exact,m.wrong,m.extra,m.missed,m.sent]);
+    const bar=document.createElement("span"),fill=document.createElement("i");
+    bar.className="bar";
+    fill.style.width=(100*m.exact/s.total)+"%";
+    bar.append(fill);
+    tr.cells[1].append(bar);
+  });
+  const latest=s.results[2];
+  const gap=s.results[1].wrong-latest.wrong;
+  let explanation="Choosing the highest revision avoids "+gap+" wrong reminders compared with taking the last arrival. ";
+  if (s.wait===90) explanation+="All records have arrived under the assumed delay limit. A longer delay could break this result.";
+  else if(s.wait===60) explanation+="Waiting from 30 to 60 minutes adds six wrong reminders but recovers two missed ones. Try “When waiting hurts” below.";
+  else explanation+="It still proposes "+latest.wrong+" wrong reminders because some updates are in transit.";
+  get("takeaway").textContent=explanation;
+  trace();
+}
+scores.forEach((s,i)=>{
+  const b=document.createElement("button");
+  b.type="button"; b.textContent=s.wait;
+  b.setAttribute("aria-label",s.wait+" minutes");
+  b.addEventListener("click",()=>update(i));
+  get("waits").append(b);
+});
+examples.forEach((e,i)=>get("example").add(new Option(e.title,String(i))));
+get("example").selectedIndex=1;
+get("example").addEventListener("change",()=>{reveal(false);trace()});
+get("reveal").addEventListener("click",()=>reveal(get("solution").hidden));
+update(0);
+</script>
+</body>
+</html>

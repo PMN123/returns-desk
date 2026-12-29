@@ -1,0 +1,44 @@
+[
+  {
+    "title": "Tie at the cutoff",
+    "note": "A renewal and an older due notice arrive together in reverse revision order.",
+    "deliveries": [[2, -3, 0, "renewed"], [1, -12, 0, "due"]],
+    "expected": [0, 1, 1, 0]
+  },
+  {
+    "title": "Delayed return",
+    "note": "The book came back two minutes early, but the return reaches the desk five minutes late.",
+    "deliveries": [[1, -45, -42, "due"], [2, -2, 5, "returned"]],
+    "expected": [0, 1, 1, 1]
+  },
+  {
+    "title": "Identical retry",
+    "note": "A retry delivers the same due notice twice for one checkout.",
+    "deliveries": [[1, -16, -15, "due"], [1, -16, -1, "due"]],
+    "expected": [1, 2, 1, 1]
+  },
+  {
+    "title": "Silent queue",
+    "note": "The only due notice reaches the desk ten minutes after the cutoff.",
+    "deliveries": [[1, -4, 10, "due"]],
+    "expected": [1, 0, 0, 0]
+  },
+  {
+    "title": "Return on the dot",
+    "note": "The desk receives a return exactly at the cutoff after a renewal.",
+    "deliveries": [[1, -50, -48, "due"], [2, -25, -24, "renewed"], [3, 0, 0, "returned"]],
+    "expected": [0, 1, 0, 0]
+  },
+  {
+    "title": "Retry after check-in",
+    "note": "A stale retry arrives after the desk already recorded the return.",
+    "deliveries": [[1, -35, -34, "due"], [2, -17, -16, "returned"], [1, -35, -6, "due"]],
+    "expected": [0, 2, 1, 0]
+  },
+  {
+    "title": "When waiting hurts",
+    "note": "At +30 both records are missing. At +60 only the old due notice is visible. By +90 the return has arrived.",
+    "deliveries": [[1, -45, 45, "due"], [2, -3, 87, "returned"]],
+    "expected": [0, 0, 0, 0]
+  }
+]
